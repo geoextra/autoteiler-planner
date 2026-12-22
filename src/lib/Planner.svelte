@@ -3,7 +3,7 @@
 	import { fly } from 'svelte/transition';
 	import AccessoryList from './AccessoryList.svelte';
 	import CarPicker from './CarPicker.svelte';
-	import defaultCars from './cars.json';
+	import { cars as defaultCars } from './cars';
 	import DestinationSearch from './DestinationSearch.svelte';
 	import { fetchRoundTrip, reverseGeocode } from './mapbox';
 	import Panel from './Panel.svelte';
@@ -16,7 +16,7 @@
 	 * cost of a trip. Fills its container, so give the parent element a height.
 	 */
 	let {
-		cars = defaultCars as Car[],
+		cars = defaultCars,
 		accessories = [],
 		accessToken
 	}: { cars?: Car[]; accessories?: Accessory[]; accessToken: string } = $props();

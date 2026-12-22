@@ -1,6 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import cars from '../src/lib/cars.json' with { type: 'json' };
-import accessories from '../src/lib/accessories.json' with { type: 'json' };
 
 const emptyStyle = { version: 8, sources: {}, layers: [] };
 const roundTrip = (km: number) => ({
@@ -39,13 +37,18 @@ test.beforeEach(async ({ page }) => {
 	await page.locator('.mapboxgl-marker').first().waitFor();
 });
 
-test('serves all photos itself', async ({ page, request }) => {
-	for (const { imageURL } of [...cars, ...accessories]) {
-		expect(imageURL).toMatch(/^\//);
-		const response = await request.get(imageURL);
-		expect(response.headers()['content-type']).toBe('image/webp');
+test('embeds all photos and crops them instead of stretching them', async ({ page }) => {
+	const photos = page.locator('img');
+	// 7 cars as marker and card, 3 accessories; the mobile dropdown is closed
+	await expect(photos).toHaveCount(17);
+	for (const photo of await photos.all()) {
+		await expect(photo).toHaveAttribute('src', /^data:image\/webp;base64,/);
+		await expect(photo).toHaveCSS('object-fit', 'cover');
 	}
-	for (const car of cars) await expect(page.getByAltText(car.model)).toBeVisible();
+	const marker = page.locator('.mapboxgl-marker[title="Opel Astra Kombi"] img');
+	const { width, height } = (await marker.boundingBox())!;
+	expect(width).toBe(height);
+	expect(await marker.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
 test('destination input has light text, also when focused', async ({ page }) => {

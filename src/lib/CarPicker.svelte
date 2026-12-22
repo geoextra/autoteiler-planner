@@ -34,7 +34,9 @@
 				<Avatar
 					src={car.imageURL}
 					size="sm"
-					class="ring-2 {selected.model === car.model ? 'ring-yellow-400' : 'ring-white/20'}"
+					class="object-cover ring-2 {selected.model === car.model
+						? 'ring-yellow-400'
+						: 'ring-white/20'}"
 				/>
 				<div class="flex flex-col">
 					<span class="font-semibold text-white">{car.model}</span>

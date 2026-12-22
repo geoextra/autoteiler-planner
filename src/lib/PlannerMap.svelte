@@ -225,7 +225,10 @@
 				src={car.imageURL}
 				size="md"
 				border
-				class={car.model === selectedCar.model ? 'ring-yellow-400 dark:ring-yellow-300' : ''}
+				class={[
+					'object-cover',
+					car.model === selectedCar.model && 'ring-yellow-400 dark:ring-yellow-300'
+				]}
 			/>
 		</button>
 	{/each}

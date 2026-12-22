@@ -25,20 +25,20 @@ You can preview the production build with `npm run preview`.
 
 ## Embedding the planner elsewhere
 
-`src/lib/Planner.svelte` is a self-contained Svelte 5 component. It takes `cars` (see `src/lib/cars.json`
+`src/lib/Planner.svelte` is a self-contained Svelte 5 component. It takes `cars` (see `src/lib/cars.ts`
 for the shape) and `accessToken` (a public Mapbox token, `pk.…`) as props and fills its parent element, so
 give that element a height. The map is Mapbox GL JS with the Standard style; places are found with the
 Search Box component and routes come from the Directions API, so the token needs those scopes (the default
-public scopes suffice). The optional `accessories` prop (see `src/lib/accessories.json`)
+public scopes suffice). The optional `accessories` prop (see `src/lib/accessories.ts`)
 lists the trailer and equipment for information only. Set `PUBLIC_MAPBOX_ACCESS_TOKEN` in `.env` to run the standalone app. Prices per car class are configured in `src/lib/pricing.json`. The route in `src/routes`
-is a thin page around it, with photos served from `static/cars` and `static/accessories`; the AUTOteiler website renders the same component as an Astro island.
+is a thin page around it; the AUTOteiler website renders the same component as an Astro island.
 
 ## Traffic
 
 `/` and `/embed` each return the entire app in a single HTML file (about 840 KB compressed). `static/404.html`
 makes Cloudflare Pages answer all other URLs with a small 404 page; without it, Pages serves the whole app for
-every URL that bots try. `static/_headers` lets browsers cache the photos for a week, so give a replaced photo a
-new file name.
+every URL that bots try. The photos in `src/lib/images` are embedded as base64 and count towards every page load,
+so scale them down to their display size first (cars 480 × 270 px, accessories 96 × 96 px).
 
 ## Tests
 
