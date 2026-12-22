@@ -4,9 +4,10 @@
 	import { MapboxSearchBox } from '@mapbox/search-js-web';
 	import { onMount, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import type { Feature, LineString } from 'geojson';
 	import defaultCars from './cars.json';
 	import pricing from './pricing.json';
-	import type { Car, CarClass, CarClassPricing } from './types';
+	import type { Accessory, Car, CarClass, CarClassPricing } from './types';
 	import { fly } from 'svelte/transition';
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
@@ -27,10 +28,13 @@
 	 */
 	const carClassPricing = pricing as Record<CarClass, CarClassPricing>;
 
-	let { cars = defaultCars as Car[], accessToken }: { cars?: Car[]; accessToken: string } =
-		$props();
+	let {
+		cars = defaultCars as Car[],
+		accessories = [],
+		accessToken
+	}: { cars?: Car[]; accessories?: Accessory[]; accessToken: string } = $props();
 
-	let selectedCar = $state(cars[0]);
+	let selectedCar = $state(untrack(() => cars[0]));
 	let isDropdownOpen = $state(false);
 
 	// Map mode: flat by default, tilted with 3D buildings on demand
@@ -147,9 +151,21 @@
 	let button3D: HTMLButtonElement | null = null;
 	let routeRequest = 0; // serial of the latest route request; older responses are dropped
 
-	function toLngLat(car: Car): [number, number] {
-		return [car.coordinates.lng, car.coordinates.lat];
+	function toLngLat({ coordinates }: Pick<Car, 'coordinates'>): [number, number] {
+		return [coordinates.lng, coordinates.lat];
 	}
+
+	// Accessory labels on the map, one per location; hidden when zoomed out
+	const ACCESSORY_MIN_ZOOM = 12;
+	let showAccessoryLabels = $state(true);
+	let accessoryPlaces = $derived(
+		Object.values(Object.groupBy(accessories, (a) => toLngLat(a).join())).map((group = []) => ({
+			label: group.map((a) => a.name).join(' · '),
+			coordinates: group[0].coordinates,
+			// Sit below the car's marker when both share a location
+			sharesCarLocation: cars.some((c) => toLngLat(c).join() === toLngLat(group[0]).join())
+		}))
+	);
 
 	onMount(() => {
 		mapboxgl.accessToken = accessToken;
@@ -180,6 +196,7 @@
 			}
 			map = m;
 		});
+		m.on('zoom', () => (showAccessoryLabels = m.getZoom() >= ACCESSORY_MIN_ZOOM));
 		m.on('click', (e) => {
 			// Clicks on car markers select the car (see marker()) and must not move the destination
 			if ((e.originalEvent.target as Element).closest('.mapboxgl-marker')) return;
@@ -202,7 +219,13 @@
 				boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
 				border: '1px solid rgba(255, 255, 255, 0.2)'
 			},
-			cssText: `.Results { background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(16px); }`
+			// The input's text colour is hardcoded to black in the component and ignores `colorText`
+			cssText: `
+				.Input, .Input:focus { color: #ffffff; caret-color: #ffffff; }
+				.Input::placeholder { color: rgba(255, 255, 255, 0.7); opacity: 1; }
+				.SearchIcon { fill: rgba(255, 255, 255, 0.7); }
+				.Results { background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(16px); }
+			`
 		};
 		search.addEventListener('retrieve', (event) => {
 			const feature = event.detail.features[0];
@@ -210,6 +233,7 @@
 			const [lng, lat] = feature.geometry.coordinates;
 			setDestination(new mapboxgl.LngLat(lng, lat), formatPlace(feature.properties));
 		});
+		// eslint-disable-next-line svelte/no-dom-manipulating -- custom element, not managed by Svelte
 		searchContainer.append(search as unknown as Node);
 		searchBox = search;
 
@@ -302,7 +326,24 @@
 		};
 	}
 
-	function lineString(coordinates: [number, number][]): GeoJSON.Feature<GeoJSON.LineString> {
+	/** Places an accessory label on the map. It ignores the pointer, so clicks reach the map below. */
+	function accessoryLabel(
+		place: (typeof accessoryPlaces)[number],
+		m: mapboxgl.Map | null
+	): Attachment {
+		return (element) => {
+			if (!m) return;
+			const mk = new mapboxgl.Marker({
+				element: element as HTMLElement,
+				offset: [0, place.sharesCarLocation ? 32 : 0]
+			})
+				.setLngLat(toLngLat(place))
+				.addTo(m);
+			return () => mk.remove();
+		};
+	}
+
+	function lineString(coordinates: [number, number][]): Feature<LineString> {
 		return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } };
 	}
 
@@ -377,7 +418,8 @@
 			}
 
 			const [outwardLeg, returnLeg] = route.legs;
-			const legPath = (leg: DirectionsLeg) => leg.steps.flatMap((step) => step.geometry.coordinates);
+			const legPath = (leg: DirectionsLeg) =>
+				leg.steps.flatMap((step) => step.geometry.coordinates);
 			const outwardPoints = legPath(outwardLeg);
 			const returnPoints = legPath(returnLeg);
 
@@ -409,8 +451,19 @@
 <div class="relative h-full w-full overflow-hidden dark">
 	<div bind:this={mapContainer} class="h-full w-full absolute inset-0 z-0"></div>
 
-	<!-- Car markers: the elements are moved onto the map once it is ready -->
+	<!-- Markers, cars above accessories: the elements are moved onto the map once it is ready -->
 	<div class="hidden">
+		{#each accessoryPlaces as place (place.label)}
+			<div class="pointer-events-none!" {@attach accessoryLabel(place, map)}>
+				<span
+					class="block rounded-full bg-black/50 px-1.5 py-0.5 text-[10px] leading-none text-white transition-opacity {showAccessoryLabels
+						? 'opacity-80'
+						: 'opacity-0'}"
+				>
+					{place.label}
+				</span>
+			</div>
+		{/each}
 		{#each cars as car (car.model)}
 			<button
 				type="button"
@@ -455,7 +508,7 @@
 							>
 								{selectedCar.model}
 								<Badge
-									color="dark"
+									color="gray"
 									class="bg-black/60 backdrop-blur-sm text-white border border-white/20 text-xs mx-2"
 								>
 									{selectedCar.carClass}
@@ -488,7 +541,7 @@
 											<span class="font-semibold text-white">{car.model}</span>
 											<div class="flex items-center gap-2 text-xs text-gray-300">
 												<Badge
-													color="dark"
+													color="gray"
 													class="bg-black/60 backdrop-blur-sm text-white border border-white/20 text-xs"
 												>
 													{car.carClass}
@@ -515,7 +568,7 @@
 											: 'border-white/20 bg-black/30 hover:border-white/40'}"
 										onclick={() => (selectedCar = car)}
 									>
-										<div class="relative w-full h-36 overflow-hidden rounded-xl">
+										<div class="relative w-full h-28 overflow-hidden rounded-xl">
 											<img
 												src={car.imageURL}
 												alt={car.model}
@@ -526,7 +579,7 @@
 											></div>
 											<div class="absolute top-2 right-2">
 												<Badge
-													color="dark"
+													color="gray"
 													class="bg-black/60 backdrop-blur-sm text-white border border-white/20"
 												>
 													{car.carClass}
@@ -547,6 +600,29 @@
 
 						<div class="text-sm font-medium text-white/90">Ziel eingeben:</div>
 						<div bind:this={searchContainer} class="rounded-lg shadow-xl"></div>
+
+						{#if accessories.length}
+							<details class="text-xs text-white/70">
+								<summary class="w-fit cursor-pointer hover:text-white">Anhänger & Zubehör</summary>
+								<ul class="mt-2 space-y-2">
+									{#each accessories as accessory (accessory.name)}
+										<li class="flex items-center gap-2">
+											<img
+												src={accessory.imageURL}
+												alt=""
+												loading="lazy"
+												class="h-8 w-8 shrink-0 rounded object-cover"
+											/>
+											<div>
+												<span class="font-medium text-white/90">{accessory.name}</span>
+												{#if accessory.details}<span>– {accessory.details}</span>{/if}
+												<div>{accessory.address}</div>
+											</div>
+										</li>
+									{/each}
+								</ul>
+							</details>
+						{/if}
 					</div>
 				</AccordionItem>
 			</Accordion>
@@ -618,14 +694,14 @@
 								<div class="font-medium mb-2 text-blue-100">Rückfahrt</div>
 								<div class="grid grid-cols-2 gap-2 text-sm text-white/90">
 									{#if returnRouteDistance}<div>
-											Entfernung: <span class="font-medium"
-												>{formatDistance(returnKmTween.current)}</span
-											>
+											Entfernung: <span class="font-medium">
+												{formatDistance(returnKmTween.current)}
+											</span>
 										</div>{/if}
 									{#if returnRouteDuration}<div>
-											Dauer: <span class="font-medium"
-												>{Math.round(returnMinutesTween.current)} min</span
-											>
+											Dauer: <span class="font-medium">
+												{Math.round(returnMinutesTween.current)} min
+											</span>
 										</div>{/if}
 								</div>
 							</div>

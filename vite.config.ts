@@ -1,18 +1,22 @@
-import { sentrySvelteKit } from '@sentry/sveltekit';
-import tailwindcss from '@tailwindcss/vite';
+import { sentrySvelteKit } from '@sentry/sveltekit/vite';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [
 		sentrySvelteKit({
-			sourceMapsUploadOptions: {
-				org: 'geoextra',
-				project: 'autoteiler-planner'
-			}
+			org: 'geoextra',
+			project: 'autoteiler-planner'
 		}),
 		tailwindcss(),
-		sveltekit()
+		sveltekit({
+			adapter: adapter(),
+			output: {
+				bundleStrategy: 'inline'
+			}
+		})
 	],
 	build: {
 		assetsInlineLimit: Infinity

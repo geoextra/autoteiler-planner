@@ -15,3 +15,12 @@ export interface Car {
 	coordinates: { lat: number; lng: number };
 	carClass: CarClass;
 }
+
+/** Trailer or equipment that can be borrowed; shown for information only, it never affects the route. */
+export interface Accessory {
+	name: string;
+	details?: string;
+	address: string;
+	imageURL: string;
+	coordinates: { lat: number; lng: number };
+}

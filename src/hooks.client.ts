@@ -7,7 +7,7 @@ import {
 	contextLinesIntegration
 } from '@sentry/sveltekit';
 import * as Sentry from '@sentry/sveltekit';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 
 if (!dev) {
 	Sentry.init({

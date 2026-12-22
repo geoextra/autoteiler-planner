@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$env/static/public';
-	import Planner from '$lib/Planner.svelte';
+	import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$app/env/public';
+	import accessories from '#lib/accessories.json';
+	import Planner from '#lib/Planner.svelte';
 </script>
 
 <svelte:head>
@@ -8,5 +9,5 @@
 </svelte:head>
 
 <div class="h-screen w-full">
-	<Planner accessToken={PUBLIC_MAPBOX_ACCESS_TOKEN} />
+	<Planner {accessories} accessToken={PUBLIC_MAPBOX_ACCESS_TOKEN} />
 </div>
