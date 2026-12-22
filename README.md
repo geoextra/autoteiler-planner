@@ -32,3 +32,15 @@ Search Box component and routes come from the Directions API, so the token needs
 public scopes suffice). The optional `accessories` prop (see `src/lib/accessories.json`)
 lists the trailer and equipment for information only. Set `PUBLIC_MAPBOX_ACCESS_TOKEN` in `.env` to run the standalone app. Prices per car class are configured in `src/lib/pricing.json`. The route in `src/routes`
 is a thin page around it, with photos served from `static/cars` and `static/accessories`; the AUTOteiler website renders the same component as an Astro island.
+
+## Traffic
+
+`/` and `/embed` each return the entire app in a single HTML file (about 840 KB compressed). `static/404.html`
+makes Cloudflare Pages answer all other URLs with a small 404 page; without it, Pages serves the whole app for
+every URL that bots try. `static/_headers` lets browsers cache the photos for a week, so give a replaced photo a
+new file name.
+
+## Tests
+
+`npm run test:unit` checks the price calculation, `npm run test:e2e` runs the planner in a browser with Mapbox
+mocked. The build needs `PUBLIC_MAPBOX_ACCESS_TOKEN` to be set, but for the tests any value will do.

@@ -13,6 +13,7 @@ export default defineConfig({
 		tailwindcss(),
 		sveltekit({
 			adapter: adapter(),
+			// Serve the entire app in a single HTML file
 			output: {
 				bundleStrategy: 'inline'
 			}

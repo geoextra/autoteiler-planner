@@ -57,7 +57,8 @@
 			"lat": 48.013437,
 			"lng": 11.594577
 		},
-		"carClass": "Klein"
+		"carClass": "Klein",
+		"rangeKm": 180
 	},
 	{
 		"model": "Opel Astra Kombi",

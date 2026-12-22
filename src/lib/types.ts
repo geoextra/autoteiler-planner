@@ -14,6 +14,8 @@ export interface Car {
 	imageURL: string;
 	coordinates: { lat: number; lng: number };
 	carClass: CarClass;
+	/** Conservative (winter) range of an electric car; longer trips show a charging hint */
+	rangeKm?: number;
 }
 
 /** Trailer or equipment that can be borrowed; shown for information only, it never affects the route. */
@@ -23,4 +25,23 @@ export interface Accessory {
 	address: string;
 	imageURL: string;
 	coordinates: { lat: number; lng: number };
+}
+
+export interface LngLat {
+	lng: number;
+	lat: number;
+}
+
+export interface RouteLeg {
+	/** km */
+	distance: number;
+	/** minutes */
+	duration: number;
+	path: [number, number][];
+}
+
+/** Round trip from the car to the destination and back. */
+export interface Route {
+	outward: RouteLeg;
+	return: RouteLeg;
 }

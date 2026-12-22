@@ -1,2 +1,8 @@
 /embed
   Content-Security-Policy: frame-ancestors 'self' *
+
+/cars/*
+  Cache-Control: public, max-age=604800
+
+/accessories/*
+  Cache-Control: public, max-age=604800
